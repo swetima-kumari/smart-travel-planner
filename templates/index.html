@@ -11,6 +11,26 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 </head>
+<script>
+  window.wxOConfiguration = {
+    orchestrationID: "19951987b049455c8f835a5e2c3f1a55_7452bd54-9273-4011-9067-75be40ae4c21",
+    hostURL: "https://eu-gb.watson-orchestrate.cloud.ibm.com",
+    rootElementID: "root",
+    deploymentPlatform: "ibmcloud",
+    crn: "crn:v1:bluemix:public:watsonx-orchestrate:eu-gb:a/19951987b049455c8f835a5e2c3f1a55:7452bd54-9273-4011-9067-75be40ae4c21::",
+    chatOptions: {
+        agentId: "853ec111-dfae-4143-bd10-484576d633f9",
+    }
+  };
+  setTimeout(function () {
+    const script = document.createElement('script');
+    script.src = `${window.wxOConfiguration.hostURL}/wxochat/wxoLoader.js?embed=true`;
+    script.addEventListener('load', function () {
+        wxoLoader.init();
+    });
+    document.head.appendChild(script);
+  }, 0);
+</script>
 <body>
 
 <!-- ═══════════════ NAVBAR ════════════════════════════════ -->

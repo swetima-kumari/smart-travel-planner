@@ -56,6 +56,11 @@ WEATHER_API_URL     = os.getenv("WEATHER_API_URL",    "https://api.open-meteo.co
 GEOCODING_API_URL   = os.getenv("GEOCODING_API_URL",  "https://geocoding-api.open-meteo.com/v1/search")
 EXCHANGE_RATE_URL   = os.getenv("EXCHANGE_RATE_API_URL", "https://open.er-api.com/v6/latest")
 
+# ── Custom exceptions ─────────────────────────────────────
+class WatsonxRateLimitError(Exception):
+    """Raised when the Watsonx API returns HTTP 429 (concurrent-request limit)."""
+
+
 # ── Lazy-load Watsonx model (initialised on first request) ─
 _watsonx_model = None
 
@@ -125,7 +130,16 @@ def ask_watsonx(user_message: str, group_profile: dict = None,
         f"<|system|>\n{system_prompt}\n<|user|>\n{user_message}\n<|assistant|>\n"
     )
 
-    response = model.generate_text(prompt=prompt)
+    try:
+        response = model.generate_text(prompt=prompt)
+    except Exception as e:
+        err_str = str(e)
+        if "429" in err_str or "consumptionlimitreached" in err_str.lower():
+            raise WatsonxRateLimitError(
+                "The AI service is currently busy (free-tier concurrent request limit reached). "
+                "Please wait a moment and try again."
+            ) from e
+        raise
     return response.strip() if response else "I'm sorry, I couldn't generate a response. Please try again."
 
 
@@ -271,6 +285,8 @@ def chat():
             max_tokens=rf["chat_response_max_tokens"],
         )
         return jsonify({"response": response, "timestamp": datetime.utcnow().isoformat()})
+    except WatsonxRateLimitError as e:
+        return jsonify({"error": str(e)}), 429
     except ValueError as ve:
         return jsonify({"error": str(ve)}), 503
     except Exception as e:
@@ -318,6 +334,8 @@ Please include:
                                 max_tokens=rf["itinerary_max_tokens"])
         return jsonify({"itinerary": itinerary, "destination": destination,
                         "duration": duration, "timestamp": datetime.utcnow().isoformat()})
+    except WatsonxRateLimitError as e:
+        return jsonify({"error": str(e)}), 429
     except ValueError as ve:
         return jsonify({"error": str(ve)}), 503
     except Exception as e:
@@ -367,6 +385,8 @@ Please provide:
                         "duration": duration, "travelers": travelers,
                         "budget_tier": budget_tier,
                         "timestamp": datetime.utcnow().isoformat()})
+    except WatsonxRateLimitError as e:
+        return jsonify({"error": str(e)}), 429
     except ValueError as ve:
         return jsonify({"error": str(ve)}), 503
     except Exception as e:
@@ -441,6 +461,8 @@ Organise the list into sections:
         packing = ask_watsonx(prompt, group_profile=group_profile, max_tokens=900)
         return jsonify({"packing_list": packing, "destination": destination,
                         "timestamp": datetime.utcnow().isoformat()})
+    except WatsonxRateLimitError as e:
+        return jsonify({"error": str(e)}), 429
     except ValueError as ve:
         return jsonify({"error": str(ve)}), 503
     except Exception as e:
@@ -478,6 +500,8 @@ For each destination provide:
         suggestions = ask_watsonx(prompt, group_profile=group_profile, max_tokens=1000)
         return jsonify({"suggestions": suggestions, "month": month,
                         "timestamp": datetime.utcnow().isoformat()})
+    except WatsonxRateLimitError as e:
+        return jsonify({"error": str(e)}), 429
     except ValueError as ve:
         return jsonify({"error": str(ve)}), 503
     except Exception as e:
